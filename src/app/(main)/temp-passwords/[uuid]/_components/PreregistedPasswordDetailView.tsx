@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import CancelButton from '@/components/button/CancelButton';
 import SubmitButton from '@/components/button/SubmitButton';
+import ConfirmModal from '@/components/modal/ConfirmModal';
 import { PasswordService } from '@/api/services/password/passwordService';
 import { PreregistedPasswordShowResponse } from '@/api/services/preregistedPassword/preregistedPasswordService';
 import { PreregistedPasswordService } from '@/api/services/preregistedPassword/preregistedPasswordService';
@@ -22,6 +23,7 @@ const PreregistedPasswordDetailView: React.FC<
   const router = useRouter();
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const passwordForDisplay = item.password ?? '-';
   const canTogglePassword = passwordForDisplay !== '-';
   const canRegister =
@@ -66,6 +68,36 @@ const PreregistedPasswordDetailView: React.FC<
     setIsSubmitting(false);
   };
 
+  const handleOpenDeleteModal = () => setIsDeleteModalOpen(true);
+  const handleCloseDeleteModal = () => setIsDeleteModalOpen(false);
+
+  const handleDeleteConfirm = async () => {
+    if (isSubmitting) {
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const deleteResponse = await PreregistedPasswordService.delete(item.uuid);
+
+      if (deleteResponse.success) {
+        handleCloseDeleteModal();
+        router.push('/temp-passwords');
+        return;
+      }
+
+      handleCloseDeleteModal();
+      alert('削除に失敗しました。');
+    } catch (error) {
+      console.error('An error occurred during deletion:', error);
+      handleCloseDeleteModal();
+      alert('削除中にエラーが発生しました。');
+    }
+
+    setIsSubmitting(false);
+  };
+
   return (
     <>
       <div className="space-y-6 px-0 text-base md:px-6 md:text-[20px]">
@@ -86,6 +118,14 @@ const PreregistedPasswordDetailView: React.FC<
         <div>
           <div className="mb-3 flex items-center justify-between">
             <span className="block text-gray-700 font-medium">パスワード</span>
+            <button
+              type="button"
+              onClick={handleOpenDeleteModal}
+              disabled={isSubmitting}
+              className="text-red-600 hover:text-red-400 font-medium underline"
+            >
+              削除する
+            </button>
           </div>
           <div className="relative w-full md:m-4 md:w-[97%]">
             <input
@@ -140,6 +180,15 @@ const PreregistedPasswordDetailView: React.FC<
           />
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={isDeleteModalOpen}
+        title="仮登録パスワードを削除します"
+        message={`「${item.application_name}」（アカウント: ${item.account_name}）の仮登録パスワードを削除します。削除後は復元できません。削除する場合は、「delete」を入力してください。`}
+        passphrase="delete"
+        onConfirm={handleDeleteConfirm}
+        onCancel={handleCloseDeleteModal}
+      />
     </>
   );
 };
