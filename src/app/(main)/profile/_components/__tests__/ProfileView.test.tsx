@@ -18,11 +18,15 @@ describe('ProfileView', () => {
   it('プロフィール情報が表示され、メールアドレスは現在の値が入ったテキストボックスで表示される', () => {
     render(<ProfileView profile={profile} />);
 
+    expect(screen.getByText('氏名')).toBeInTheDocument();
+    expect(screen.queryByText('名前')).not.toBeInTheDocument();
     expect(screen.getByText('山田太郎')).toBeInTheDocument();
     expect(screen.getByText('WEB一般ユーザー')).toBeInTheDocument();
-    expect(screen.getByLabelText('メールアドレス')).toHaveValue(
-      'taro@example.com'
-    );
+    const emailInput = screen.getByLabelText('メールアドレス');
+    expect(emailInput).toHaveValue('taro@example.com');
+    // 他の編集画面の入力欄と同じレイアウト（m-4 w-[97%]）に揃える
+    expect(emailInput.className).toContain('m-4');
+    expect(emailInput.className).toContain('w-[97%]');
     expect(
       screen.queryByLabelText('新しいメールアドレス')
     ).not.toBeInTheDocument();

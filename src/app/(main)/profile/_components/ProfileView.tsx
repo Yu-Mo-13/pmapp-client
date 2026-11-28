@@ -146,53 +146,54 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile }) => {
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="space-y-10 px-0 text-base md:px-6 md:text-[20px]"
-    >
-      <section className="space-y-6">
-        <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-28">
-          <span className="font-medium text-gray-700">名前</span>
-          <span className="font-medium text-gray-700">{profile.name}</span>
-        </div>
+    <form onSubmit={handleSubmit}>
+      <div className="space-y-6 px-0 text-base md:px-6 md:text-[20px]">
+        <section className="space-y-6">
+          <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-28">
+            <span className="font-medium text-gray-700">氏名</span>
+            <span className="font-medium text-gray-700">{profile.name}</span>
+          </div>
 
-        <ProfileEmailForm
-          value={email}
-          onChange={setEmail}
-          error={errors?.profile?.email?.[0]}
-        />
+          <ProfileEmailForm
+            value={email}
+            onChange={setEmail}
+            error={errors?.profile?.email?.[0]}
+          />
 
-        <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-28">
-          <span className="font-medium text-gray-700">ロール</span>
-          <span className="font-medium text-gray-700">
-            {profile.role.name ?? '-'}
-          </span>
-        </div>
-      </section>
+          <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-28">
+            <span className="font-medium text-gray-700">ロール</span>
+            <span className="font-medium text-gray-700">
+              {profile.role.name ?? '-'}
+            </span>
+          </div>
+        </section>
 
-      <section>
-        <h3 className="mb-4 text-lg font-bold text-gray-800">パスワード変更</h3>
-        <ProfilePasswordForm
-          currentPassword={currentPassword}
-          password={password}
-          passwordConfirmation={passwordConfirmation}
-          onCurrentPasswordChange={setCurrentPassword}
-          onPasswordChange={setPassword}
-          onPasswordConfirmationChange={setPasswordConfirmation}
-          errors={errors}
-        />
-      </section>
+        <section>
+          <h3 className="mb-4 text-lg font-bold text-gray-800">
+            パスワード変更
+          </h3>
+          <ProfilePasswordForm
+            currentPassword={currentPassword}
+            password={password}
+            passwordConfirmation={passwordConfirmation}
+            onCurrentPasswordChange={setCurrentPassword}
+            onPasswordChange={setPassword}
+            onPasswordConfirmationChange={setPasswordConfirmation}
+            errors={errors}
+          />
+        </section>
 
-      {errorMessages.map((message) => (
-        <ErrorMessage key={message} message={message} />
-      ))}
-      {successMessages.map((message) => (
-        <p key={message} className="mt-1 text-sm text-green-600">
-          {message}
-        </p>
-      ))}
+        {errorMessages.map((message) => (
+          <ErrorMessage key={message} message={message} />
+        ))}
+        {successMessages.map((message) => (
+          <p key={message} className="mt-1 text-sm text-green-600">
+            {message}
+          </p>
+        ))}
+      </div>
 
-      <div className="mt-6 flex justify-center">
+      <div className="mt-10 flex justify-center md:mt-14">
         <SubmitButton isSubmit text="変更する" disabled={isSubmitting} />
       </div>
     </form>
