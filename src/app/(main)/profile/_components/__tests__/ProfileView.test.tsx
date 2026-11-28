@@ -15,32 +15,43 @@ describe('ProfileView', () => {
     jest.restoreAllMocks();
   });
 
-  it('プロフィール情報が表示される', () => {
+  it('プロフィール情報が表示され、メールアドレスは現在の値が入ったテキストボックスで表示される', () => {
     render(<ProfileView profile={profile} />);
 
     expect(screen.getByText('山田太郎')).toBeInTheDocument();
-    expect(screen.getByText('taro@example.com')).toBeInTheDocument();
     expect(screen.getByText('WEB一般ユーザー')).toBeInTheDocument();
+    expect(screen.getByLabelText('メールアドレス')).toHaveValue(
+      'taro@example.com'
+    );
+    expect(
+      screen.queryByLabelText('新しいメールアドレス')
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(
+      screen.getByRole('button', { name: '変更する' })
+    ).toBeInTheDocument();
   });
 
   it('メールアドレス変更成功時に確認メールの案内が表示される', async () => {
     const user = userEvent.setup();
 
-    jest.spyOn(ProfileService, 'updateEmail').mockResolvedValue({
-      success: true,
-      data: {},
-    });
+    const updateEmail = jest
+      .spyOn(ProfileService, 'updateEmail')
+      .mockResolvedValue({
+        success: true,
+        data: {},
+      });
+    const updatePassword = jest.spyOn(ProfileService, 'updatePassword');
 
     render(<ProfileView profile={profile} />);
 
-    await user.type(
-      screen.getByLabelText('新しいメールアドレス'),
-      'new@example.com'
-    );
+    const emailInput = screen.getByLabelText('メールアドレス');
+    await user.clear(emailInput);
+    await user.type(emailInput, 'new@example.com');
     await user.click(screen.getByRole('button', { name: '変更する' }));
 
     await waitFor(() => {
-      expect(ProfileService.updateEmail).toHaveBeenCalledWith({
+      expect(updateEmail).toHaveBeenCalledWith({
         profile: { email: 'new@example.com' },
       });
       expect(
@@ -49,6 +60,7 @@ describe('ProfileView', () => {
         )
       ).toBeInTheDocument();
     });
+    expect(updatePassword).not.toHaveBeenCalled();
   });
 
   it('メールアドレス変更のバリデーションエラーが表示される', async () => {
@@ -64,10 +76,9 @@ describe('ProfileView', () => {
 
     render(<ProfileView profile={profile} />);
 
-    await user.type(
-      screen.getByLabelText('新しいメールアドレス'),
-      'used@example.com'
-    );
+    const emailInput = screen.getByLabelText('メールアドレス');
+    await user.clear(emailInput);
+    await user.type(emailInput, 'used@example.com');
     await user.click(screen.getByRole('button', { name: '変更する' }));
 
     await waitFor(() => {
@@ -91,10 +102,9 @@ describe('ProfileView', () => {
 
     render(<ProfileView profile={profile} />);
 
-    await user.type(
-      screen.getByLabelText('新しいメールアドレス'),
-      'new@example.com'
-    );
+    const emailInput = screen.getByLabelText('メールアドレス');
+    await user.clear(emailInput);
+    await user.type(emailInput, 'new@example.com');
     await user.click(screen.getByRole('button', { name: '変更する' }));
 
     await waitFor(() => {
@@ -104,13 +114,16 @@ describe('ProfileView', () => {
     });
   });
 
-  it('パスワード変更成功時に成功メッセージが表示される', async () => {
+  it('パスワード変更成功時に成功メッセージが表示され、入力欄がクリアされる', async () => {
     const user = userEvent.setup();
 
-    jest.spyOn(ProfileService, 'updatePassword').mockResolvedValue({
-      success: true,
-      data: {},
-    });
+    const updateEmail = jest.spyOn(ProfileService, 'updateEmail');
+    const updatePassword = jest
+      .spyOn(ProfileService, 'updatePassword')
+      .mockResolvedValue({
+        success: true,
+        data: {},
+      });
 
     render(<ProfileView profile={profile} />);
 
@@ -120,12 +133,10 @@ describe('ProfileView', () => {
       screen.getByLabelText('新しいパスワード（確認）'),
       'new-pass'
     );
-    await user.click(
-      screen.getByRole('button', { name: 'パスワードを変更する' })
-    );
+    await user.click(screen.getByRole('button', { name: '変更する' }));
 
     await waitFor(() => {
-      expect(ProfileService.updatePassword).toHaveBeenCalledWith({
+      expect(updatePassword).toHaveBeenCalledWith({
         profile: {
           current_password: 'current-pass',
           password: 'new-pass',
@@ -135,7 +146,11 @@ describe('ProfileView', () => {
       expect(
         screen.getByText('パスワードを変更しました。')
       ).toBeInTheDocument();
+      expect(screen.getByLabelText('現在のパスワード')).toHaveValue('');
+      expect(screen.getByLabelText('新しいパスワード')).toHaveValue('');
+      expect(screen.getByLabelText('新しいパスワード（確認）')).toHaveValue('');
     });
+    expect(updateEmail).not.toHaveBeenCalled();
   });
 
   it('現在のパスワードが違う場合は422のメッセージが表示される', async () => {
@@ -158,9 +173,7 @@ describe('ProfileView', () => {
       screen.getByLabelText('新しいパスワード（確認）'),
       'new-pass'
     );
-    await user.click(
-      screen.getByRole('button', { name: 'パスワードを変更する' })
-    );
+    await user.click(screen.getByRole('button', { name: '変更する' }));
 
     await waitFor(() => {
       expect(
@@ -185,13 +198,77 @@ describe('ProfileView', () => {
     await user.type(screen.getByLabelText('現在のパスワード'), 'current-pass');
     await user.type(screen.getByLabelText('新しいパスワード'), 'short');
     await user.type(screen.getByLabelText('新しいパスワード（確認）'), 'short');
-    await user.click(
-      screen.getByRole('button', { name: 'パスワードを変更する' })
-    );
+    await user.click(screen.getByRole('button', { name: '変更する' }));
 
     await waitFor(() => {
       expect(
         screen.getByText('新しいパスワードは6文字以上で入力してください。')
+      ).toBeInTheDocument();
+    });
+  });
+
+  it('何も変更せずに送信した場合はAPIが呼ばれない', async () => {
+    const user = userEvent.setup();
+
+    const updateEmail = jest.spyOn(ProfileService, 'updateEmail');
+    const updatePassword = jest.spyOn(ProfileService, 'updatePassword');
+
+    render(<ProfileView profile={profile} />);
+
+    await user.click(screen.getByRole('button', { name: '変更する' }));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(updateEmail).not.toHaveBeenCalled();
+    expect(updatePassword).not.toHaveBeenCalled();
+  });
+
+  it('メールアドレスとパスワードの両方を変更した場合は両方のAPIが呼ばれ、両方の成功メッセージが表示される', async () => {
+    const user = userEvent.setup();
+
+    const updateEmail = jest
+      .spyOn(ProfileService, 'updateEmail')
+      .mockResolvedValue({
+        success: true,
+        data: {},
+      });
+    const updatePassword = jest
+      .spyOn(ProfileService, 'updatePassword')
+      .mockResolvedValue({
+        success: true,
+        data: {},
+      });
+
+    render(<ProfileView profile={profile} />);
+
+    const emailInput = screen.getByLabelText('メールアドレス');
+    await user.clear(emailInput);
+    await user.type(emailInput, 'new@example.com');
+    await user.type(screen.getByLabelText('現在のパスワード'), 'current-pass');
+    await user.type(screen.getByLabelText('新しいパスワード'), 'new-pass');
+    await user.type(
+      screen.getByLabelText('新しいパスワード（確認）'),
+      'new-pass'
+    );
+    await user.click(screen.getByRole('button', { name: '変更する' }));
+
+    await waitFor(() => {
+      expect(updateEmail).toHaveBeenCalledWith({
+        profile: { email: 'new@example.com' },
+      });
+      expect(updatePassword).toHaveBeenCalledWith({
+        profile: {
+          current_password: 'current-pass',
+          password: 'new-pass',
+          password_confirmation: 'new-pass',
+        },
+      });
+      expect(
+        screen.getByText(
+          '新しいメールアドレス宛に確認メールを送信しました。メール内のリンクから確認を完了すると変更が確定します。'
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('パスワードを変更しました。')
       ).toBeInTheDocument();
     });
   });
