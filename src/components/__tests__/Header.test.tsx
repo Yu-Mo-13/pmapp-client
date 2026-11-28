@@ -1,9 +1,27 @@
+import type { ReactNode } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import Header from '../Header';
 import { AuthService } from '@/api/services/auth/authService';
 import { apiClient } from '@/api';
 
 const mockPush = jest.fn();
+
+jest.mock('next/link', () => {
+  return function MockLink({
+    children,
+    href,
+    ...props
+  }: {
+    children: ReactNode;
+    href: string;
+  }) {
+    return (
+      <a href={href} {...props}>
+        {children}
+      </a>
+    );
+  };
+});
 
 jest.mock('next/navigation', () => ({
   usePathname: jest.fn(() => '/passwords'),
@@ -82,6 +100,31 @@ describe('Header', () => {
       expect(apiClient.clearAuthToken).toHaveBeenCalledTimes(1);
       expect(mockPush).toHaveBeenCalledWith('/login');
     });
+
+    getItemSpy.mockRestore();
+  });
+
+  it('ユーザー名がマイプロフィール画面へのリンクになる', async () => {
+    const getItemSpy = jest
+      .spyOn(Storage.prototype, 'getItem')
+      .mockImplementation((key: string) => {
+        if (key === 'auth_token') {
+          return 'header.test.token';
+        }
+
+        if (key === 'auth_user_name') {
+          return '本園 裕哉';
+        }
+
+        return null;
+      });
+
+    render(<Header userName="本園 裕哉" />);
+
+    const profileLink = await screen.findByRole('link', {
+      name: '本園 裕哉',
+    });
+    expect(profileLink).toHaveAttribute('href', '/profile');
 
     getItemSpy.mockRestore();
   });
