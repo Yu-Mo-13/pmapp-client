@@ -1,0 +1,6 @@
+# GitGuardian configuration
+# テストファイル内のダミーパスワード等の固定文字列をスキャン対象から除外する
+paths-ignore:
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+  - "**/__tests__/**"
