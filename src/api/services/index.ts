@@ -28,8 +28,7 @@ export type {
 
 export type {
   Profile,
-  ProfileRole,
-  ProfileEmailUpdateRequest,
+  ProfileUpdateRequest,
   ProfilePasswordUpdateRequest,
   ProfileValidationError,
   ProfileUpdateApiResponse,

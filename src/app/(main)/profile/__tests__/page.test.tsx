@@ -51,7 +51,6 @@ describe('profile page', () => {
     mockExtract.mockReturnValue({
       name: '山田太郎',
       email: 'taro@example.com',
-      role: { code: 'WEB_USER', name: 'WEB一般ユーザー' },
     });
     mockGuard.mockImplementation((value) => value);
     mockGetServerAuthConfig.mockResolvedValue({

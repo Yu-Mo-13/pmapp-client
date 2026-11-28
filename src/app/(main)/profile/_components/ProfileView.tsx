@@ -12,6 +12,7 @@ import {
 import ProfileEmailForm from './ProfileEmailForm';
 import ProfilePasswordForm from './ProfilePasswordForm';
 
+const PROFILE_SUCCESS_MESSAGE = 'プロフィールを更新しました。';
 const EMAIL_SUCCESS_MESSAGE =
   '新しいメールアドレス宛に確認メールを送信しました。メール内のリンクから確認を完了すると変更が確定します。';
 const PASSWORD_SUCCESS_MESSAGE = 'パスワードを変更しました。';
@@ -49,6 +50,7 @@ const toOutcome = (
 };
 
 const ProfileView: React.FC<ProfileViewProps> = ({ profile }) => {
+  const [name, setName] = useState(profile.name);
   const [email, setEmail] = useState(profile.email);
   const [currentPassword, setCurrentPassword] = useState('');
   const [password, setPassword] = useState('');
@@ -67,7 +69,9 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile }) => {
       return;
     }
 
-    const shouldUpdateEmail = email !== profile.email;
+    const nameChanged = name !== profile.name;
+    const emailChanged = email !== profile.email;
+    const shouldUpdateProfile = nameChanged || emailChanged;
     const shouldUpdatePassword = password !== '';
 
     setIsSubmitting(true);
@@ -93,25 +97,28 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile }) => {
       }
     };
 
-    if (shouldUpdateEmail) {
+    if (shouldUpdateProfile) {
       try {
-        const response = await ProfileService.updateEmail({
-          profile: { email },
+        const response = await ProfileService.updateProfile({
+          profile: { name, email },
         });
         const outcome = toOutcome(
           response,
-          'メールアドレスの変更に失敗しました。'
+          'プロフィールの更新に失敗しました。'
         );
         if (outcome.succeeded) {
-          nextSuccessMessages.push(EMAIL_SUCCESS_MESSAGE);
+          if (nameChanged) {
+            nextSuccessMessages.push(PROFILE_SUCCESS_MESSAGE);
+          }
+          if (emailChanged) {
+            nextSuccessMessages.push(EMAIL_SUCCESS_MESSAGE);
+          }
         } else {
           applyOutcome(outcome);
         }
       } catch (error) {
-        console.error('An error occurred during email update:', error);
-        nextErrorMessages.push(
-          'メールアドレスの変更中にエラーが発生しました。'
-        );
+        console.error('An error occurred during profile update:', error);
+        nextErrorMessages.push('プロフィールの更新中にエラーが発生しました。');
       }
     }
 
@@ -148,24 +155,15 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile }) => {
   return (
     <form onSubmit={handleSubmit}>
       <div className="space-y-6 px-0 text-base md:px-6 md:text-[20px]">
-        <section className="space-y-6">
-          <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-28">
-            <span className="font-medium text-gray-700">氏名</span>
-            <span className="font-medium text-gray-700">{profile.name}</span>
-          </div>
-
+        <section>
           <ProfileEmailForm
-            value={email}
-            onChange={setEmail}
-            error={errors?.profile?.email?.[0]}
+            name={name}
+            email={email}
+            onNameChange={setName}
+            onEmailChange={setEmail}
+            nameError={errors?.profile?.name?.[0]}
+            emailError={errors?.profile?.email?.[0]}
           />
-
-          <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-28">
-            <span className="font-medium text-gray-700">ロール</span>
-            <span className="font-medium text-gray-700">
-              {profile.role.name ?? '-'}
-            </span>
-          </div>
         </section>
 
         <section>

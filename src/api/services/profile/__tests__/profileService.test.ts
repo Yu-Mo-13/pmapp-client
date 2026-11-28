@@ -6,13 +6,11 @@ describe('extractProfile', () => {
     const result = extractProfile({
       name: '山田太郎',
       email: 'taro@example.com',
-      role: { code: 'WEB_USER', name: 'WEB一般ユーザー' },
     });
 
     expect(result).toEqual({
       name: '山田太郎',
       email: 'taro@example.com',
-      role: { code: 'WEB_USER', name: 'WEB一般ユーザー' },
     });
   });
 
@@ -21,14 +19,12 @@ describe('extractProfile', () => {
       data: {
         name: '管理者',
         email: 'admin@example.com',
-        role: { code: 'ADMIN', name: '管理者' },
       },
     });
 
     expect(result).toEqual({
       name: '管理者',
       email: 'admin@example.com',
-      role: { code: 'ADMIN', name: '管理者' },
     });
   });
 
@@ -38,17 +34,16 @@ describe('extractProfile', () => {
     expect(extractProfile('invalid')).toBeNull();
   });
 
-  it('ロールがない場合は code / name が null になる', () => {
+  it('レスポンスに role が含まれていても抽出結果には含めない', () => {
     const result = extractProfile({
       name: '山田太郎',
       email: 'taro@example.com',
-      role: null,
+      role: { code: 'WEB_USER', name: 'WEB一般ユーザー' },
     });
 
     expect(result).toEqual({
       name: '山田太郎',
       email: 'taro@example.com',
-      role: { code: null, name: null },
     });
   });
 });
@@ -60,7 +55,6 @@ describe('ProfileService.show', () => {
       data: {
         name: '山田太郎',
         email: 'taro@example.com',
-        role: { code: 'WEB_USER', name: 'WEB一般ユーザー' },
       },
     });
 
@@ -71,21 +65,21 @@ describe('ProfileService.show', () => {
   });
 });
 
-describe('ProfileService.updateEmail', () => {
-  it('PUT /profile/email に profile.email を送る', async () => {
+describe('ProfileService.updateProfile', () => {
+  it('PUT /profile に profile.name と profile.email を送る', async () => {
     jest.spyOn(apiClient, 'put').mockResolvedValue({
       success: true,
       data: {},
     });
 
-    const response = await ProfileService.updateEmail({
-      profile: { email: 'new@example.com' },
+    const response = await ProfileService.updateProfile({
+      profile: { name: '山田太郎', email: 'new@example.com' },
     });
 
     expect(response).toMatchObject({ success: true });
     expect(apiClient.put).toHaveBeenCalledWith(
-      '/profile/email',
-      { profile: { email: 'new@example.com' } },
+      '/profile',
+      { profile: { name: '山田太郎', email: 'new@example.com' } },
       undefined
     );
   });
@@ -106,14 +100,43 @@ describe('ProfileService.updateEmail', () => {
       },
     });
 
-    const response = await ProfileService.updateEmail({
-      profile: { email: 'used@example.com' },
+    const response = await ProfileService.updateProfile({
+      profile: { name: '山田太郎', email: 'used@example.com' },
     });
 
     expect(response).toEqual({
       errors: {
         profile: {
           email: ['メールアドレスはすでに使用されています。'],
+        },
+      },
+    });
+  });
+
+  it('氏名のバリデーションエラーも errors 形式に変換される', async () => {
+    jest.spyOn(apiClient, 'put').mockResolvedValue({
+      success: false,
+      error: {
+        message: '入力データに問題があります。',
+        status: 422,
+        code: 'VALIDATION_ERROR',
+      },
+      validationErrors: {
+        message: '氏名を入力してください。',
+        errors: {
+          'profile.name': ['氏名を入力してください。'],
+        },
+      },
+    });
+
+    const response = await ProfileService.updateProfile({
+      profile: { name: '', email: 'taro@example.com' },
+    });
+
+    expect(response).toEqual({
+      errors: {
+        profile: {
+          name: ['氏名を入力してください。'],
         },
       },
     });
@@ -132,8 +155,8 @@ describe('ProfileService.updateEmail', () => {
       },
     });
 
-    const response = await ProfileService.updateEmail({
-      profile: { email: 'new@example.com' },
+    const response = await ProfileService.updateProfile({
+      profile: { name: '山田太郎', email: 'new@example.com' },
     });
 
     expect(response).toMatchObject({

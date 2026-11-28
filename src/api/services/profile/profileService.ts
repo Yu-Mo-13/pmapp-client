@@ -2,19 +2,14 @@ import apiClient from '../../client';
 import { ApiResponse, RequestConfig } from '../../types';
 import { extractValidationErrors } from '../../utils/validationErrorTransformer';
 
-export interface ProfileRole {
-  code: string | null;
-  name: string | null;
-}
-
 export interface Profile {
   name: string;
   email: string;
-  role: ProfileRole;
 }
 
-export interface ProfileEmailUpdateRequest {
+export interface ProfileUpdateRequest {
   profile: {
+    name: string;
     email: string;
   };
   [key: string]: unknown;
@@ -31,6 +26,7 @@ export interface ProfilePasswordUpdateRequest {
 
 export interface ProfileValidationError {
   profile?: {
+    name?: string[];
     email?: string[];
     current_password?: string[];
     password?: string[];
@@ -50,10 +46,6 @@ export type ProfileUpdateApiResponse =
 type ProfileRaw = {
   name?: string;
   email?: string;
-  role?: {
-    code?: string | null;
-    name?: string | null;
-  } | null;
 };
 
 type ProfileEnvelope =
@@ -82,15 +74,9 @@ export const extractProfile = (value: unknown): Profile | null => {
     return null;
   }
 
-  const role = isObject(raw.role) ? raw.role : null;
-
   return {
     name,
     email,
-    role: {
-      code: pickString(role?.code) ?? null,
-      name: pickString(role?.name) ?? null,
-    },
   };
 };
 
@@ -117,11 +103,11 @@ export class ProfileService {
     return apiClient.get('/profile', config);
   }
 
-  static async updateEmail(
-    request: ProfileEmailUpdateRequest,
+  static async updateProfile(
+    request: ProfileUpdateRequest,
     config?: RequestConfig
   ): Promise<ProfileUpdateApiResponse> {
-    const response = await apiClient.put('/profile/email', request, config);
+    const response = await apiClient.put('/profile', request, config);
 
     return toUpdateApiResponse(response);
   }
