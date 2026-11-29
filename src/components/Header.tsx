@@ -1,6 +1,7 @@
 // components/Header.tsx
 'use client';
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { apiClient } from '@/api';
 import {
@@ -17,9 +18,10 @@ const Header: React.FC<HeaderProps> = (props: HeaderProps) => {
   const [userName, setUserName] = useState(props.userName ?? 'ゲスト');
 
   useEffect(() => {
-    let ignore = false;
+    let userNameRequestId = 0;
 
     const refreshUserName = async () => {
+      const requestId = ++userNameRequestId;
       const token = localStorage.getItem('auth_token');
       if (!token) {
         localStorage.removeItem('auth_user_name');
@@ -28,18 +30,14 @@ const Header: React.FC<HeaderProps> = (props: HeaderProps) => {
       }
 
       const cachedUserName = localStorage.getItem('auth_user_name');
-      if (cachedUserName) {
-        setUserName(cachedUserName);
-      }
-
-      const tokenUserName = extractUserNameFromToken(token);
-      if (tokenUserName) {
-        localStorage.setItem('auth_user_name', tokenUserName);
-        setUserName(tokenUserName);
+      const fallbackUserName =
+        cachedUserName || extractUserNameFromToken(token);
+      if (fallbackUserName) {
+        setUserName(fallbackUserName);
       }
 
       const response = await AuthService.loginStatus();
-      if (ignore) {
+      if (requestId !== userNameRequestId) {
         return;
       }
 
@@ -52,23 +50,35 @@ const Header: React.FC<HeaderProps> = (props: HeaderProps) => {
         }
       }
 
-      if (cachedUserName) {
-        setUserName(cachedUserName);
-        return;
-      }
-
-      setUserName('ゲスト');
+      setUserName(fallbackUserName ?? 'ゲスト');
     };
 
     const handleAuthTokenUpdated = () => {
       void refreshUserName();
     };
 
+    const handleAuthUserNameUpdated = () => {
+      const updatedName = localStorage.getItem('auth_user_name');
+      if (updatedName) {
+        // 保存前に開始したログイン状態の取得結果を無効にする。
+        userNameRequestId++;
+        setUserName(updatedName);
+      }
+    };
+
     void refreshUserName();
     window.addEventListener('auth-token-updated', handleAuthTokenUpdated);
+    window.addEventListener(
+      'auth-user-name-updated',
+      handleAuthUserNameUpdated
+    );
     return () => {
-      ignore = true;
+      userNameRequestId++;
       window.removeEventListener('auth-token-updated', handleAuthTokenUpdated);
+      window.removeEventListener(
+        'auth-user-name-updated',
+        handleAuthUserNameUpdated
+      );
     };
   }, [pathname]);
 
@@ -91,9 +101,7 @@ const Header: React.FC<HeaderProps> = (props: HeaderProps) => {
             onClick={props.onMobileMenuToggle}
             className="flex h-8 w-8 items-center justify-center rounded md:hidden"
             aria-label={
-              props.isMobileMenuOpen
-                ? 'メニューを閉じる'
-                : 'メニューを開く'
+              props.isMobileMenuOpen ? 'メニューを閉じる' : 'メニューを開く'
             }
             aria-expanded={props.isMobileMenuOpen}
             aria-controls="mobile-navigation"
@@ -104,14 +112,23 @@ const Header: React.FC<HeaderProps> = (props: HeaderProps) => {
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
             >
-              <path d="M3 18V16H21V18H3ZM3 13V11H21V13H3ZM3 8V6H21V8H3Z" fill="white" />
+              <path
+                d="M3 18V16H21V18H3ZM3 13V11H21V13H3ZM3 8V6H21V8H3Z"
+                fill="white"
+              />
             </svg>
           </button>
         )}
         <h1 className="text-xl font-bold">{appName}</h1>
       </div>
       <div className="flex items-center gap-3">
-        <span className="text-xl">{userName}</span>
+        {userName === 'ゲスト' ? (
+          <span className="text-xl">{userName}</span>
+        ) : (
+          <Link href="/profile" className="text-xl hover:underline">
+            {userName}
+          </Link>
+        )}
         {userName !== 'ゲスト' && (
           <>
             <button

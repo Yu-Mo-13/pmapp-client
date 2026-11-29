@@ -143,6 +143,74 @@ describe('PreregistedPasswordDetailView', () => {
     });
   });
 
+  it('削除ボタンから確認モーダルを開き、パスフレーズ入力で削除して一覧へ遷移する', async () => {
+    const user = userEvent.setup();
+
+    jest.spyOn(PasswordService, 'create').mockResolvedValue({
+      success: true,
+      data: {},
+    });
+    const deleteSpy = jest
+      .spyOn(PreregistedPasswordService, 'delete')
+      .mockResolvedValue({
+        success: true,
+        data: {},
+      });
+
+    render(<PreregistedPasswordDetailView item={item} />);
+
+    await user.click(screen.getByRole('button', { name: '削除する' }));
+
+    expect(screen.getByText('仮登録パスワードを削除します')).toBeInTheDocument();
+
+    await user.type(screen.getByPlaceholderText('delete'), 'delete');
+    await user.click(screen.getByRole('button', { name: '確認' }));
+
+    await waitFor(() => {
+      expect(deleteSpy).toHaveBeenCalledWith('pre-uuid');
+      expect(mockPush).toHaveBeenCalledWith('/temp-passwords');
+    });
+    expect(PasswordService.create).not.toHaveBeenCalled();
+  });
+
+  it('単独削除に失敗した場合は一覧へ遷移しない', async () => {
+    const user = userEvent.setup();
+
+    jest.spyOn(window, 'alert').mockImplementation(() => {});
+    jest.spyOn(PreregistedPasswordService, 'delete').mockResolvedValue({
+      success: false,
+      error: { message: 'not found', status: 404 },
+    });
+
+    render(<PreregistedPasswordDetailView item={item} />);
+
+    await user.click(screen.getByRole('button', { name: '削除する' }));
+    await user.type(screen.getByPlaceholderText('delete'), 'delete');
+    await user.click(screen.getByRole('button', { name: '確認' }));
+
+    await waitFor(() => {
+      expect(window.alert).toHaveBeenCalledWith('削除に失敗しました。');
+    });
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('確認モーダルをキャンセルすると削除しない', async () => {
+    const user = userEvent.setup();
+
+    const deleteSpy = jest.spyOn(PreregistedPasswordService, 'delete');
+
+    render(<PreregistedPasswordDetailView item={item} />);
+
+    await user.click(screen.getByRole('button', { name: '削除する' }));
+    await user.click(screen.getByRole('button', { name: 'キャンセル' }));
+
+    expect(deleteSpy).not.toHaveBeenCalled();
+    expect(
+      screen.queryByText('仮登録パスワードを削除します')
+    ).not.toBeInTheDocument();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
   it('モバイル向けに詳細項目と操作ボタンを縦積みレイアウトで表示する', () => {
     render(<PreregistedPasswordDetailView item={item} />);
 
