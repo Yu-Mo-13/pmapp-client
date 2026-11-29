@@ -1,6 +1,7 @@
 // components/Header.tsx
 'use client';
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { apiClient } from '@/api';
 import {
@@ -111,7 +112,13 @@ const Header: React.FC<HeaderProps> = (props: HeaderProps) => {
         <h1 className="text-xl font-bold">{appName}</h1>
       </div>
       <div className="flex items-center gap-3">
-        <span className="text-xl">{userName}</span>
+        {userName === 'ゲスト' ? (
+          <span className="text-xl">{userName}</span>
+        ) : (
+          <Link href="/profile" className="text-xl hover:underline">
+            {userName}
+          </Link>
+        )}
         {userName !== 'ゲスト' && (
           <>
             <button
