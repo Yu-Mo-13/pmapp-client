@@ -1,5 +1,6 @@
 // サービスクラスのエクスポート
 export { UserService } from './user/userService';
+export { ProfileService, extractProfile } from './profile/profileService';
 export { ProductService } from './product/productService';
 export { ApplicationService } from './application/applicationService';
 export { MenuService, extractMenuItems } from './menu/menuService';
@@ -24,6 +25,14 @@ export type {
   LoginRequest,
   LoginResponse,
 } from './user/userService';
+
+export type {
+  Profile,
+  ProfileUpdateRequest,
+  ProfilePasswordUpdateRequest,
+  ProfileValidationError,
+  ProfileUpdateApiResponse,
+} from './profile/profileService';
 
 export type {
   Product,
