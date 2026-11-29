@@ -1,8 +1,15 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { AuthService } from '@/api/services/auth/authService';
 import { ProfileService } from '@/api/services/profile/profileService';
+import Header from '@/components/Header';
 import ProfileView from '../ProfileView';
+
+jest.mock('next/navigation', () => ({
+  usePathname: () => '/profile',
+  useRouter: () => ({ push: jest.fn() }),
+}));
 
 describe('ProfileView', () => {
   const profile = {
@@ -12,6 +19,10 @@ describe('ProfileView', () => {
 
   beforeEach(() => {
     jest.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    localStorage.clear();
   });
 
   it('氏名とメールアドレスは現在の値が入ったテキストボックスで表示され、ロールは表示されない', () => {
@@ -36,8 +47,17 @@ describe('ProfileView', () => {
     ).toBeInTheDocument();
   });
 
-  it('氏名のみ変更した場合は updateProfile が呼ばれ、更新完了メッセージが表示される', async () => {
+  it('氏名の保存直後にヘッダーが更新され、保存前のログイン状態の応答では元に戻らない', async () => {
     const user = userEvent.setup();
+    localStorage.setItem('auth_token', 'profile.test.token');
+    let resolveLoginStatus!: (
+      response: Awaited<ReturnType<typeof AuthService.loginStatus>>
+    ) => void;
+    const loginStatus = jest.spyOn(AuthService, 'loginStatus').mockReturnValue(
+      new Promise((resolve) => {
+        resolveLoginStatus = resolve;
+      })
+    );
 
     const updateProfile = jest
       .spyOn(ProfileService, 'updateProfile')
@@ -47,11 +67,17 @@ describe('ProfileView', () => {
       });
     const updatePassword = jest.spyOn(ProfileService, 'updatePassword');
 
-    render(<ProfileView profile={profile} />);
+    render(
+      <>
+        <Header userName={profile.name} />
+        <ProfileView profile={profile} />
+      </>
+    );
 
     const nameInput = screen.getByLabelText('氏名');
     await user.clear(nameInput);
     await user.type(nameInput, '佐藤花子');
+    expect(screen.getByRole('link', { name: '山田太郎' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '変更する' }));
 
     await waitFor(() => {
@@ -69,6 +95,23 @@ describe('ProfileView', () => {
       ).not.toBeInTheDocument();
     });
     expect(updatePassword).not.toHaveBeenCalled();
+    expect(screen.getByRole('link', { name: '佐藤花子' })).toHaveAttribute(
+      'href',
+      '/profile'
+    );
+    expect(loginStatus).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveLoginStatus({ success: true, data: { name: profile.name } });
+    });
+    expect(screen.getByRole('link', { name: '佐藤花子' })).toBeInTheDocument();
+
+    await user.clear(nameInput);
+    await user.type(nameInput, profile.name);
+    await user.click(screen.getByRole('button', { name: '変更する' }));
+
+    expect(updateProfile).toHaveBeenLastCalledWith({ profile });
+    expect(screen.getByRole('link', { name: '山田太郎' })).toBeInTheDocument();
   });
 
   it('メールアドレス変更成功時に確認メールの案内が表示される', async () => {
@@ -229,7 +272,10 @@ describe('ProfileView', () => {
     render(<ProfileView profile={profile} />);
 
     await user.type(screen.getByLabelText('現在のパスワード'), 'secret');
-    await user.type(screen.getByLabelText('新しいパスワード'), 'secret-password');
+    await user.type(
+      screen.getByLabelText('新しいパスワード'),
+      'secret-password'
+    );
     await user.type(
       screen.getByLabelText('新しいパスワード（確認）'),
       'secret-password'
@@ -269,7 +315,10 @@ describe('ProfileView', () => {
     render(<ProfileView profile={profile} />);
 
     await user.type(screen.getByLabelText('現在のパスワード'), 'wrong-pass');
-    await user.type(screen.getByLabelText('新しいパスワード'), 'secret-password');
+    await user.type(
+      screen.getByLabelText('新しいパスワード'),
+      'secret-password'
+    );
     await user.type(
       screen.getByLabelText('新しいパスワード（確認）'),
       'secret-password'
@@ -345,7 +394,10 @@ describe('ProfileView', () => {
     await user.clear(emailInput);
     await user.type(emailInput, 'new@example.com');
     await user.type(screen.getByLabelText('現在のパスワード'), 'secret');
-    await user.type(screen.getByLabelText('新しいパスワード'), 'secret-password');
+    await user.type(
+      screen.getByLabelText('新しいパスワード'),
+      'secret-password'
+    );
     await user.type(
       screen.getByLabelText('新しいパスワード（確認）'),
       'secret-password'

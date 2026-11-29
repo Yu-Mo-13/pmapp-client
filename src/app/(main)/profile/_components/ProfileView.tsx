@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { extractUserName } from '@/api/services/auth/authService';
 import SubmitButton from '@/components/button/SubmitButton';
 import { ErrorMessage } from '@/components/form/ErrorMessage';
 import {
@@ -51,6 +52,7 @@ const toOutcome = (
 
 const ProfileView: React.FC<ProfileViewProps> = ({ profile }) => {
   const [name, setName] = useState(profile.name);
+  const [savedName, setSavedName] = useState(profile.name);
   const [email, setEmail] = useState(profile.email);
   const [currentPassword, setCurrentPassword] = useState('');
   const [password, setPassword] = useState('');
@@ -69,7 +71,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile }) => {
       return;
     }
 
-    const nameChanged = name !== profile.name;
+    const nameChanged = name !== savedName;
     const emailChanged = email !== profile.email;
     const shouldUpdateProfile = nameChanged || emailChanged;
     const shouldUpdatePassword = password !== '';
@@ -99,22 +101,28 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile }) => {
 
     if (shouldUpdateProfile) {
       try {
+        const authToken = localStorage.getItem('auth_token');
         const response = await ProfileService.updateProfile({
           profile: { name, email },
         });
-        const outcome = toOutcome(
-          response,
-          'プロフィールの更新に失敗しました。'
-        );
-        if (outcome.succeeded) {
+        if ('success' in response && response.success) {
           if (nameChanged) {
+            const updatedName = extractUserName(response.data) ?? name;
+            setSavedName(updatedName);
+            setName((draft) => (draft === name ? updatedName : draft));
+            if (authToken && localStorage.getItem('auth_token') === authToken) {
+              localStorage.setItem('auth_user_name', updatedName);
+              window.dispatchEvent(new Event('auth-user-name-updated'));
+            }
             nextSuccessMessages.push(PROFILE_SUCCESS_MESSAGE);
           }
           if (emailChanged) {
             nextSuccessMessages.push(EMAIL_SUCCESS_MESSAGE);
           }
         } else {
-          applyOutcome(outcome);
+          applyOutcome(
+            toOutcome(response, 'プロフィールの更新に失敗しました。')
+          );
         }
       } catch (error) {
         console.error('An error occurred during profile update:', error);
