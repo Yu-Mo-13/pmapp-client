@@ -8,7 +8,11 @@ export default defineConfig({
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
   timeout: 90_000,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  reporter: [
+    ['list'],
+    ['html', { open: 'never' }],
+    ['./e2e/evidence-reporter.ts'],
+  ],
   use: {
     baseURL: appURL,
     browserName: 'chromium',

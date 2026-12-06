@@ -1,3 +1,4 @@
+import { capture } from './capture';
 import type { Page } from '@playwright/test';
 import { guestTest, test, expect } from './fixture';
 import { credentials, mobileUser, webUser } from './mock/credentials';
@@ -17,10 +18,12 @@ guestTest(
     await expect(
       page.getByText('ログインに失敗しました。', { exact: true })
     ).toBeVisible();
+    await capture(page, '誤ったパスワードでログインするとエラーが表示される');
     await submitLogin(page, credentials.email, credentials.password);
     await expect(
       page.getByRole('link', { name: credentials.name })
     ).toBeVisible();
+    await capture(page, '再試行後に管理者名とログアウトボタンが表示される');
     await page.getByRole('button', { name: 'ログアウト' }).click();
     await expect(page).toHaveURL(/\/login$/);
     await page.goto('/accounts');
@@ -45,10 +48,18 @@ for (const user of [webUser, mobileUser]) {
       await expect(
         navigation.getByRole('link', { name: 'アプリケーション一覧' })
       ).toHaveCount(0);
+      await capture(
+        page,
+        '検索画面のナビゲーションに管理者メニューが表示されない'
+      );
       await page.goto('/applications');
       await expect(
         page.getByText('指定したページが見つかりませんでした。')
       ).toBeVisible();
+      await capture(
+        page,
+        '管理者専用のURLを開くとページが見つからない旨が表示される'
+      );
     }
   );
 }
@@ -69,6 +80,10 @@ test('プロフィール更新でヘッダーに氏名を即時反映し、メ�
   await expect(
     page.getByText(/新しいメールアドレス宛に確認メールを送信しました/)
   ).toBeVisible();
+  await capture(
+    page,
+    '更新した氏名がヘッダーに反映され、メールの確認待ちが表示される'
+  );
   await page.reload();
   await expect(name).toHaveValue('E2E 更新後');
   await expect(email).toHaveValue(credentials.email);
@@ -89,9 +104,11 @@ test('現在のパスワードの誤りを訂正し、変更後のパスワー�
   await expect(
     page.getByText('現在のパスワードが正しくありません。')
   ).toBeVisible();
+  await capture(page, '現在のパスワードが誤っている場合のエラー');
   await current.fill(credentials.password);
   await save.click();
   await expect(page.getByText('パスワードを変更しました。')).toBeVisible();
+  await capture(page, 'パスワード変更の成功メッセージ');
   await expect(password).toHaveValue('');
   await page.getByRole('button', { name: 'ログアウト' }).click();
   await expect(page).toHaveURL(/\/login$/);

@@ -1,3 +1,4 @@
+import { capture } from './capture';
 import { expect, test } from './fixture';
 
 test('パスワード一覧を絞り込み、未登録のアプリで取得結果を確認する', async ({
@@ -17,6 +18,10 @@ test('パスワード一覧を絞り込み、未登録のアプリで取得結�
     page.getByText('最新パスワードが見つかりません。条件を確認してください。')
   ).toBeVisible();
 
+  await capture(
+    page,
+    'Notes で絞り込み、未登録のパスワードを取得した際のメッセージ'
+  );
   await page.getByRole('combobox').selectOption('');
   await expect(portal).toBeVisible();
 });
@@ -49,6 +54,10 @@ test('桁数を指定して生成したパスワードをアカウントに登�
     .getByRole('button', { name: '取得' })
     .click();
   await expect(page.getByText('パスワードをコピーしました。')).toBeVisible();
+  await capture(
+    page,
+    '生成したパスワードを登録し、最新値をコピーした成功メッセージ'
+  );
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     generated
   );
@@ -64,11 +73,13 @@ test('登録エラーを修正してアカウントなしで登録し、作成�
   await expect(page.locator('select[name="account_id"]')).toBeDisabled();
   await page.getByRole('button', { name: '登録', exact: true }).click();
   await expect(page.getByText('パスワードは必須です。')).toBeVisible();
+  await capture(page, '未入力のパスワードに対する必須エラー');
   await page.locator('input[name="password"]').fill('example-notes-password');
   await page.getByRole('button', { name: '登録', exact: true }).click();
   await expect(page).toHaveURL(/\/passwords$/);
   const notes = page.getByRole('row', { name: /Notes.*アカウントなし/ });
   await expect(notes.getByRole('cell').first()).not.toHaveText('-');
+  await capture(page, 'アカウントなしの Notes に登録日時が表示される');
   await page.getByRole('button', { name: '新規登録' }).click();
   await page.getByRole('link', { name: 'キャンセル' }).click();
   await expect(page).toHaveURL(/\/passwords$/);
@@ -89,6 +100,10 @@ test('モバイルで自動コピーが許可されないときは手動コピ�
   });
   await expect(dialog.getByRole('textbox')).toHaveValue(
     'example-portal-password'
+  );
+  await capture(
+    page,
+    '自動コピーできないときに表示されるモバイルの手動コピー画面（モック値）'
   );
   await dialog.getByRole('button', { name: '閉じる' }).click();
   await expect(dialog).toHaveCount(0);

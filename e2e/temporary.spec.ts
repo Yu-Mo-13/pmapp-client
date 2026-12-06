@@ -1,3 +1,4 @@
+import { capture } from './capture';
 import { expect, test } from './fixture';
 
 test('アカウント付きの仮登録パスワードを表示して本登録する', async ({
@@ -17,6 +18,7 @@ test('アカウント付きの仮登録パスワードを表示して本登録�
   const password = await field.inputValue();
   await page.getByRole('button', { name: 'パスワードを非表示にする' }).click();
   await expect(field).toHaveAttribute('type', 'password');
+  await capture(page, '仮登録したパスワードを再び非表示にした詳細画面');
   const saved = page.waitForResponse(
     (response) =>
       response.url().endsWith('/passwords') &&
@@ -52,6 +54,7 @@ test('アカウントなしで仮登録し、確認ダイアログから削除�
   await expect(dialog).toContainText(
     '指定されたパスフレーズを入力してください。'
   );
+  await capture(page, '仮登録の削除確認でフレーズが求められる');
   await dialog.getByPlaceholder('delete').fill('delete');
   await dialog.getByRole('button', { name: '確認' }).click();
   await expect(page).toHaveURL(/\/temp-passwords$/);
@@ -65,6 +68,7 @@ test('存在しない仮登録対象と廃止済みの未登録パスワード�
 }) => {
   await page.goto('/temp-passwords/create?application_id=1&account_id=99999');
   await expect(page.getByText('404 Not Found', { exact: true })).toBeVisible();
+  await capture(page, '存在しないアカウントを指定した際の404画面');
   await page.goto('/unregisted-passwords');
   await expect(page.getByText('404 Not Found', { exact: true })).toBeVisible();
 });

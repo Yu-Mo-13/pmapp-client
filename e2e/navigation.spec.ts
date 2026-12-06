@@ -1,3 +1,4 @@
+import { capture } from './capture';
 import { test, expect } from './fixture';
 
 test('サイドバーから画面を切り替え、ブラウザーで戻ると現在地が復元される', async ({
@@ -18,9 +19,11 @@ test('サイドバーから画面を切り替え、ブラウザーで戻ると�
   await expect(applications).toHaveAttribute('aria-current', 'page');
   await expect(passwords).not.toHaveAttribute('aria-current', 'page');
 
+  await capture(page, '移動先のアプリケーション一覧が選択中になる');
   await page.goBack();
   await expect(page).toHaveURL(/\/passwords$/);
   await expect(passwords).toHaveAttribute('aria-current', 'page');
+  await capture(page, 'ブラウザーで戻るとパスワード検索が選択中になる');
 });
 
 test.describe('モバイルナビゲーション', () => {
@@ -43,6 +46,7 @@ test.describe('モバイルナビゲーション', () => {
     await open.click();
     await expect(mobileMenu).toBeVisible();
     await expect(close).toHaveAttribute('aria-expanded', 'true');
+    await capture(page, 'モバイル幅でナビゲーションが開く');
     await close.click();
     await expect(mobileMenu).toBeHidden();
 
@@ -51,6 +55,10 @@ test.describe('モバイルナビゲーション', () => {
     await expect(page).toHaveURL(/\/accounts$/);
     await expect(mobileMenu).toBeHidden();
     await expect(open).toHaveAttribute('aria-expanded', 'false');
+    await capture(
+      page,
+      '画面を選択するとメニューが閉じ、アカウント一覧が表示される'
+    );
     await open.click();
     await expect(
       mobileMenu.getByRole('link', { name: 'アカウント一覧' })

@@ -35,3 +35,7 @@ npm run test:e2e
 Playwright が Next.js（127.0.0.1:3100）とテスト用の HTTP API（127.0.0.1:4100）を起動します。ブラウザと Server Actions の両方がこの API を使用します。テストデータは `e2e/mock` 以下に機能別に配置し、各テストの前に初期化します。モックの状態を共有するため、テストは 1 ワーカーで実行します。
 
 ローカルの HTML レポートは `npx playwright show-report` で開けます。PR では GitHub Actions の「Playwright E2E」が同じテストを実行し、HTML レポート（失敗時のスクリーンショットとトレースを含む）を `playwright-report` アーティファクトとして保存します。
+
+各テストの確認画面と撮影内容は、実行のたびに `test-results/evidence/README.md` にまとまります。CI では `e2e-evidence` をダウンロードし、展開して開いてください。記録をリポジトリに残す場合は、同じフォルダーの `images/` と Markdown を一緒に `docs/e2e/YYYY-MM-DD-実行名/` へコピーします。
+
+[PR #151 のテスト実行記録](docs/e2e/2026-12-06-pr-151/README.md)
