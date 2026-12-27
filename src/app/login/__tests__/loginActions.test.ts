@@ -1,31 +1,71 @@
+import { headers } from 'next/headers';
+import apiClient from '@/api/client';
 import { loginAction } from '../loginActions';
-import { AuthService } from '@/api/services/auth/authService';
+
+const mockSetCookie = jest.fn();
 
 jest.mock('next/headers', () => ({
   cookies: jest.fn(async () => ({
-    set: jest.fn(),
+    set: mockSetCookie,
   })),
+  headers: jest.fn(),
 }));
 
-jest.mock('@/api/services/auth/authService', () => ({
-  AuthService: {
-    login: jest.fn(),
-  },
-  extractUserNameFromToken: jest.fn(() => null),
-  LoginValidationError: {},
+jest.mock('@/api/client', () => ({
+  __esModule: true,
+  default: { post: jest.fn() },
 }));
 
 describe('loginAction', () => {
-  const mockedLogin = AuthService.login as jest.MockedFunction<
-    typeof AuthService.login
-  >;
+  const mockedPost = jest.mocked(apiClient.post);
+  const userAgent =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+
+  const credentials = {
+    email: 'user@example.com',
+    password: 'test-password',
+  };
+
+  const login = () => {
+    const formData = new FormData();
+    formData.set('email', credentials.email);
+    formData.set('password', credentials.password);
+    return loginAction({}, formData);
+  };
 
   beforeEach(() => {
-    mockedLogin.mockReset();
+    jest.clearAllMocks();
+    jest.mocked(headers).mockResolvedValue(new Headers());
+    mockedPost.mockResolvedValue({
+      success: true,
+      data: { access_token: 'test-token' },
+    });
   });
 
-  it('バックエンドが返した認証失敗メッセージをフォームエラーとして返す', async () => {
-    mockedLogin.mockResolvedValue({
+  it('ブラウザのUser-AgentをログインAPIへそのまま転送する', async () => {
+    jest
+      .mocked(headers)
+      .mockResolvedValue(new Headers({ 'User-Agent': userAgent }));
+
+    await login();
+
+    expect(mockedPost).toHaveBeenCalledWith('/login', credentials, {
+      headers: { 'User-Agent': userAgent },
+    });
+  });
+
+  it('ブラウザのUser-Agentがない場合は追加のヘッダーを指定しない', async () => {
+    const result = await login();
+
+    expect(mockedPost.mock.calls[0]?.[2]).toBeUndefined();
+    expect(result.success).toBe(true);
+  });
+
+  it('ログインAPIが拒否した場合はフォームエラーを返し認証Cookieを設定しない', async () => {
+    jest
+      .mocked(headers)
+      .mockResolvedValue(new Headers({ 'User-Agent': userAgent }));
+    mockedPost.mockResolvedValue({
       success: false,
       error: {
         message: 'ログインに失敗しました。',
@@ -37,11 +77,7 @@ describe('loginAction', () => {
       },
     });
 
-    const formData = new FormData();
-    formData.set('email', 'user@example.com');
-    formData.set('password', 'wrong-password');
-
-    const result = await loginAction({}, formData);
+    const result = await login();
 
     expect(result).toEqual({
       errors: {
@@ -51,5 +87,6 @@ describe('loginAction', () => {
       message: 'ログインに失敗しました。',
       shouldRedirect: false,
     });
+    expect(mockSetCookie).not.toHaveBeenCalled();
   });
 });

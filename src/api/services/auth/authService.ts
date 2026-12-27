@@ -38,8 +38,15 @@ export type LoginApiResponse =
     };
 
 export class AuthService {
-  static async login(request: LoginRequest): Promise<LoginApiResponse> {
-    const response = await apiClient.post('/login', request);
+  static async login(
+    request: LoginRequest,
+    config?: RequestConfig
+  ): Promise<LoginApiResponse> {
+    const response = await apiClient.post<LoginResponse>(
+      '/login',
+      request,
+      config
+    );
 
     // バリデーションエラーがある場合は変換して返す
     if (!response.success && response.validationErrors) {
@@ -49,7 +56,7 @@ export class AuthService {
       }
     }
 
-    return response as ApiResponse<LoginResponse>;
+    return response;
   }
 
   static async loginStatus(
