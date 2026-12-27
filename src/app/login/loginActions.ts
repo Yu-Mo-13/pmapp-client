@@ -1,6 +1,6 @@
 'use server';
 
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import {
   AuthService,
   extractUserNameFromToken,
@@ -25,7 +25,11 @@ export async function loginAction(
   const password = formData.get('password') as string;
 
   try {
-    const response = await AuthService.login({ email, password });
+    const userAgent = (await headers()).get('user-agent');
+    const response = await AuthService.login(
+      { email, password },
+      userAgent ? { headers: { 'User-Agent': userAgent } } : undefined
+    );
 
     if ('errors' in response && response.errors) {
       return {

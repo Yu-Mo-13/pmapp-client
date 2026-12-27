@@ -43,9 +43,10 @@ createServer(async (request, response) => {
     const body = JSON.parse(Buffer.concat(chunks).toString() || '{}');
     const path = url.pathname.slice('/api/v2'.length);
     const token = request.headers.authorization?.replace(/^Bearer /, '') ?? '';
+    const userAgent = request.headers['user-agent'] ?? '';
     const args = [method, path, body, url.searchParams] as const;
     const result =
-      auth(...args, token) ??
+      auth(...args, token, userAgent) ??
       (isAuthenticated(token)
         ? (catalog(...args) ?? passwords(...args) ?? temporary(...args))
         : { status: 401, data: { message: 'Unauthenticated.' } });
