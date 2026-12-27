@@ -32,12 +32,22 @@ const fieldError = (field: string, message: string) => ({
   data: { message, errors: { [field]: [message] } },
 });
 
+function isSmartphone(userAgent: string): boolean {
+  if (/\b(iPad|Tablet)\b/i.test(userAgent)) return false;
+
+  return (
+    /\biPhone\b/i.test(userAgent) ||
+    (/\bAndroid\b/i.test(userAgent) && /\bMobile\b/i.test(userAgent))
+  );
+}
+
 export function auth(
   method: string,
   path: string,
   body: Record<string, unknown>,
   _query: URLSearchParams,
-  token: string
+  token: string,
+  userAgent: string
 ) {
   const user = sessions.get(token);
   if (method === 'POST' && path === '/login') {
@@ -45,6 +55,9 @@ export function auth(
       (item) => item.email === body.email && item.password === body.password
     );
     if (!identity) return invalid('ログインに失敗しました。');
+    if (identity.role !== 'MOBILE_USER' && isSmartphone(userAgent)) {
+      return invalid('ログインに失敗しました。');
+    }
     const accessToken = randomUUID();
     sessions.set(accessToken, identity);
     return ok({ access_token: accessToken, top_page_url: identity.home });

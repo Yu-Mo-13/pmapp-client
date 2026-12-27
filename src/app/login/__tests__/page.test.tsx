@@ -3,6 +3,8 @@ import { useActionState } from 'react';
 import LoginPage from '../page';
 import type { LoginFormState } from '../loginActions';
 
+const mockPush = jest.fn();
+
 jest.mock('react', () => {
   const actual = jest.requireActual('react');
   return {
@@ -13,7 +15,7 @@ jest.mock('react', () => {
 
 jest.mock('next/navigation', () => ({
   useRouter: jest.fn(() => ({
-    push: jest.fn(),
+    push: mockPush,
     back: jest.fn(),
     forward: jest.fn(),
     refresh: jest.fn(),
@@ -58,6 +60,7 @@ describe('LoginPage', () => {
   >;
 
   beforeEach(() => {
+    mockPush.mockClear();
     const initialState: LoginFormState = {
       errors: {},
       success: false,
@@ -68,14 +71,14 @@ describe('LoginPage', () => {
     mockUseActionState.mockReturnValue([initialState, jest.fn(), false]);
   });
 
-  it('認証失敗時のフォームエラーをパスワード欄とログインボタンの間に表示する', () => {
+  it('ログイン拒否時は画面遷移せずフォームエラーを表示する', () => {
     mockUseActionState.mockReturnValue([
       {
         errors: {
-          form: ['メールアドレスまたはパスワードが正しくありません。'],
+          form: ['ログインに失敗しました。'],
         },
         success: false,
-        message: 'メールアドレスまたはパスワードが正しくありません。',
+        message: 'ログインに失敗しました。',
         shouldRedirect: false,
       },
       jest.fn(),
@@ -84,9 +87,7 @@ describe('LoginPage', () => {
 
     render(<LoginPage />);
 
-    const errorMessage = screen.getByText(
-      'メールアドレスまたはパスワードが正しくありません。'
-    );
+    const errorMessage = screen.getByText('ログインに失敗しました。');
     const passwordInput = screen.getByLabelText('パスワード');
     const submitButton = screen.getByRole('button', { name: 'ログイン' });
 
@@ -98,5 +99,6 @@ describe('LoginPage', () => {
       Node.DOCUMENT_POSITION_FOLLOWING
     );
     expect(errorMessage).toHaveClass('text-left');
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });

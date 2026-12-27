@@ -1,5 +1,5 @@
 import { capture } from './capture';
-import type { Page } from '@playwright/test';
+import { devices, type Page } from '@playwright/test';
 import { guestTest, test, expect } from './fixture';
 import { credentials, mobileUser, webUser } from './mock/credentials';
 
@@ -7,6 +7,11 @@ async function submitLogin(page: Page, email: string, password: string) {
   await page.getByLabel('メールアドレス').fill(email);
   await page.getByLabel('パスワード', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'ログイン' }).click();
+}
+
+function emulateDevice(deviceName: string) {
+  const { userAgent, viewport, isMobile, hasTouch } = devices[deviceName];
+  guestTest.use({ userAgent, viewport, isMobile, hasTouch });
 }
 
 guestTest(
@@ -30,6 +35,67 @@ guestTest(
     await expect(page).toHaveURL(/\/login(?:\?|$)/);
   }
 );
+
+for (const deviceName of ['iPhone 13', 'Pixel 7']) {
+  guestTest.describe(deviceName, () => {
+    emulateDevice(deviceName);
+
+    for (const user of [credentials, webUser]) {
+      guestTest(
+        `${deviceName} で ${user.name} のログインを拒否する`,
+        async ({ page, context }) => {
+          await page.goto('/login');
+          await submitLogin(page, user.email, user.password);
+
+          await expect(
+            page.getByText('ログインに失敗しました。')
+          ).toBeVisible();
+          await expect(page).toHaveURL(/\/login$/);
+          const cookies = await context.cookies();
+          expect(cookies.map(({ name }) => name)).not.toContain('auth_token');
+          expect(cookies.map(({ name }) => name)).not.toContain(
+            'auth_user_name'
+          );
+          await capture(page, '認証 Cookie を発行せずログインエラーを表示する');
+        }
+      );
+    }
+
+    guestTest(
+      `${deviceName} でモバイル一般ユーザーがログインできる`,
+      async ({ page }) => {
+        await page.goto('/login');
+        await submitLogin(page, mobileUser.email, mobileUser.password);
+
+        await expect(page).toHaveURL(/\/passwords$/);
+        await capture(page, 'モバイル一般ユーザーがパスワード検索へ遷移する');
+      }
+    );
+  });
+}
+
+for (const deviceName of ['iPad Mini', 'Galaxy Tab S4']) {
+  guestTest.describe(deviceName, () => {
+    emulateDevice(deviceName);
+
+    for (const { user, destination } of [
+      { user: credentials, destination: '/applications' },
+      { user: webUser, destination: '/passwords' },
+      { user: mobileUser, destination: '/passwords' },
+    ]) {
+      guestTest(
+        `${deviceName} で ${user.name} がログインできる`,
+        async ({ page }) => {
+          await page.goto('/login');
+          await submitLogin(page, user.email, user.password);
+
+          await expect(page).toHaveURL(destination);
+          await capture(page, 'タブレットでロールに応じた初期画面へ遷移する');
+        }
+      );
+    }
+  });
+}
 
 for (const user of [webUser, mobileUser]) {
   guestTest(
